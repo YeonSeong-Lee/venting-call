@@ -1,0 +1,23 @@
+{
+  "name": "venting",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "전화 키패드로 번호를 눌러 가상의 상대에게 마음을 털어놓는 앱",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e.js",
+    "build:toss": "vite build && ait build",
+    "deploy:toss": "ait deploy",
+    "e2e:toss": "node test/e2e-toss.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@apps-in-toss/web-framework": "3.10.0",
+    "puppeteer-core": "^25.18.1",
+    "vite": "8.3.7"
+  }
+}

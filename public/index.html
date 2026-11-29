@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <!-- 서버 없이 정적 호스팅으로 올리므로 보안 정책을 페이지에 직접 둔다. connect-src 'none': 털어놓은 말을 어디로도 보내지 않는다. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="venting">
+  <meta name="description" content="가상 전화에 마음을 털어놓고, 끊으면 통화 내용이 지워지는 앱">
+  <title>venting</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <div class="device">
+    <!-- ── 키패드 화면 ─────────────────────────────── -->
+    <main class="screen dialer" id="dialer" aria-label="키패드">
+      <div class="display is-empty" id="display">
+        <div class="dial-intro" id="dial-intro">
+          <p>가상 전화에 털어놓고,<br>끊으면 지워져요</p>
+          <button class="quick-call" id="quick-call" type="button">바로 털어놓기</button>
+        </div>
+        <output class="number" id="number" aria-label="입력한 번호" aria-live="polite" aria-atomic="true" data-size="l"></output>
+        <p class="caller-id" id="caller-id"></p>
+      </div>
+
+      <div class="keypad" id="keypad" role="group" aria-label="숫자 키">
+        <button class="key" type="button" data-key="1" aria-label="1"><span class="digit">1</span><span class="letters"></span></button>
+        <button class="key" type="button" data-key="2" aria-label="2"><span class="digit">2</span><span class="letters">ABC</span></button>
+        <button class="key" type="button" data-key="3" aria-label="3"><span class="digit">3</span><span class="letters">DEF</span></button>
+        <button class="key" type="button" data-key="4" aria-label="4"><span class="digit">4</span><span class="letters">GHI</span></button>
+        <button class="key" type="button" data-key="5" aria-label="5"><span class="digit">5</span><span class="letters">JKL</span></button>
+        <button class="key" type="button" data-key="6" aria-label="6"><span class="digit">6</span><span class="letters">MNO</span></button>
+        <button class="key" type="button" data-key="7" aria-label="7"><span class="digit">7</span><span class="letters">PQRS</span></button>
+        <button class="key" type="button" data-key="8" aria-label="8"><span class="digit">8</span><span class="letters">TUV</span></button>
+        <button class="key" type="button" data-key="9" aria-label="9"><span class="digit">9</span><span class="letters">WXYZ</span></button>
+        <button class="key key--sym" type="button" data-key="*" aria-label="별표"><span class="digit">*</span></button>
+        <button class="key" type="button" data-key="0" aria-label="0, 길게 누르면 플러스"><span class="digit">0</span><span class="letters">+</span></button>
+        <button class="key key--sym" type="button" data-key="#" aria-label="우물 정"><span class="digit">#</span></button>
+      </div>
+
+      <div class="dial-actions">
+        <span aria-hidden="true"></span>
+        <button class="call-btn" id="call" type="button" aria-label="전화 걸기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+        </button>
+        <button class="backspace" id="backspace" type="button" aria-label="한 글자 지우기, 길게 누르면 모두 지우기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- ── 통화 화면 ─────────────────────────────── -->
+    <section class="screen call" id="call-screen" hidden aria-label="통화 중" data-state="idle">
+      <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="sr-only" id="announcer" aria-live="assertive"></p>
+
+      <header class="call-head">
+        <p class="call-status" id="call-status">발신 중…</p>
+        <h1 class="call-name" id="call-name"></h1>
+        <p class="call-sub" id="call-sub"></p>
+      </header>
+
+      <div class="stage" id="stage">
+        <button class="orb" id="orb" type="button" aria-label="전화 상대">
+          <span class="orb-glow"></span>
+          <span class="orb-ring"></span>
+          <span class="orb-ring orb-ring--late"></span>
+          <span class="orb-core"></span>
+        </button>
+        <p class="hint" id="hint" role="status"></p>
+        <a class="safety-card" id="safety-card" href="tel:109" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+          <span><strong>109</strong> 자살예방상담전화 · 24시간</span>
+        </a>
+        <div class="captions" id="captions">
+          <p class="cap cap-ai" id="cap-ai" aria-live="polite"></p>
+          <p class="cap cap-me" id="cap-me"></p>
+          <!-- 끊으면 통화 내용이 적힌 종이가 구겨져 휴지통에 들어간다(styles.css의 .wipe). -->
+          <div class="wipe" id="wipe" aria-hidden="true">
+            <div class="wipe-toss">
+              <div class="wipe-paper">
+                <div class="wipe-ink" id="wipe-ink"></div>
+                <div class="wipe-lines"><span></span><span></span><span></span></div>
+              </div>
+            </div>
+            <svg class="wipe-bin" viewBox="0 0 40 42"><path class="wipe-bin-body" d="M5 6h30l-4 33a2 2 0 0 1-2 1.8H11a2 2 0 0 1-2-1.8z"/><path d="M3 6h34M14.5 13l1.5 21M25.5 13 24 34M20 13v21"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="incall-pad" id="incall-pad" hidden>
+        <output class="dtmf-digits" id="dtmf-digits" aria-live="polite"></output>
+        <div class="keypad keypad--incall" id="incall-keys" role="group" aria-label="통화 중 키패드"></div>
+      </div>
+
+      <form class="type-bar" id="type-form" hidden>
+        <label class="sr-only" for="type-input">털어놓을 말</label>
+        <input id="type-input" type="text" autocomplete="off" enterkeyhint="send" maxlength="500" placeholder="말 대신 입력해도 돼요">
+        <button type="submit" aria-label="보내기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </form>
+
+      <div class="controls" id="call-controls">
+        <button class="ctl" id="btn-keypad" type="button" aria-pressed="false">
+          <span class="ctl-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g><circle cx="6" cy="4" r="1.9"/><circle cx="12" cy="4" r="1.9"/><circle cx="18" cy="4" r="1.9"/><circle cx="6" cy="10" r="1.9"/><circle cx="12" cy="10" r="1.9"/><circle cx="18" cy="10" r="1.9"/><circle cx="6" cy="16" r="1.9"/><circle cx="12" cy="16" r="1.9"/><circle cx="18" cy="16" r="1.9"/><circle cx="12" cy="22" r="1.9"/></g></svg></span>
+          <span class="ctl-label">키패드</span>
+        </button>
+        <button class="ctl" id="btn-type" type="button" aria-pressed="false">
+          <span class="ctl-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg></span>
+          <span class="ctl-label">글로 말하기</span>
+        </button>
+        <button class="ctl" id="btn-captions" type="button" aria-pressed="false">
+          <span class="ctl-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4H5c-1.11 0-2 .9-2 2v12c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1zm7 0h-1.5v-.5h-2v3h2V13H18v1c0 .55-.45 1-1 1h-3c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1z"/></svg></span>
+          <span class="ctl-label">내 말 자막</span>
+        </button>
+      </div>
+
+      <div class="end-row">
+        <button class="hangup-btn" id="hangup" type="button" aria-label="통화 종료">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+        </button>
+        <button class="hide-pad" id="hide-pad" type="button" hidden>숨기기</button>
+      </div>
+    </section>
+
+    <dialog class="sheet" id="voice-privacy" aria-labelledby="voice-title" aria-describedby="voice-description">
+      <h2 id="voice-title">내 말 자막 켜기</h2>
+      <p id="voice-description">마이크로 들은 말을 자막으로 보여줘요. 기기나 브라우저에 따라 음성이 외부 서버에서 처리될 수 있어요. 자막 없이도 계속 털어놓을 수 있어요.</p>
+      <form class="sheet-actions" method="dialog" id="voice-choice">
+        <button class="sheet-btn sheet-btn--primary" type="submit" value="enable">자막 켜기</button>
+        <button class="sheet-btn" type="submit" value="cancel" autofocus>자막 없이 계속</button>
+      </form>
+    </dialog>
+
+    <!-- ── 긴급 번호 안내 ─────────────────────────────── -->
+    <dialog class="sheet" id="emergency" aria-labelledby="em-title">
+      <h2 id="em-title">진짜 전화가 아니에요</h2>
+      <p><strong id="em-number"></strong> 같은 긴급·위기 번호는 이 앱으로 걸 수 없어요. 이 앱은 진짜 전화를 걸지 않아요. 도움이 필요하면 휴대폰 전화 앱으로 바로 걸어 주세요.</p>
+      <div class="sheet-actions">
+        <a class="sheet-btn sheet-btn--danger" id="em-call" href="tel:112">실제로 전화하기</a>
+        <button class="sheet-btn" id="em-close" type="button">닫기</button>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>

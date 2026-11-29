@@ -1,0 +1,987 @@
+/* ── 토큰 ─────────────────────────────────────────── */
+:root {
+  color-scheme: dark light;
+  /* 실제 전화 앱처럼 기기 글꼴을 쓴다. 갤럭시 모양은 아래 [data-os="android"]에서 바꾼다. */
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, "Noto Sans KR", sans-serif;
+  --page: #050506;
+  --bg: #000;
+  --fg: #fff;
+  --muted: #8e8e93;
+  --key: #333336;
+  --key-hover: #3c3c40;
+  --key-press: #8a8a90;
+  --key-fg: #fff;
+  --icon-soft: #a1a1a6;
+  --accent: #34c759;
+  --accent-press: #7ee39a;
+  --link: #0a84ff;
+  --danger: #ff3b30;
+  --danger-press: #ff7a72;
+  --ring: #fff;
+  /* 실제 아이폰 전화 앱(iOS 26 키패드 스크린샷을 잰 값) 치수: 키 약 78pt, 가로 간격 약 103pt, 세로 간격 약 97pt.
+     키패드 아래에는 실제 앱의 탭 막대 자리(홈 표시줄 포함 141pt)를 비워 키패드 높이를 맞춘다.
+     화면이 낮으면 이 빈자리부터 줄이고, 그래도 모자라면 키를 줄인다. */
+  --vh: 100dvh; /* 화면 높이. 컨테이너 쿼리를 지원하면 아래에서 기기 틀 높이(100cqh)로 바꾼다. */
+  --gap-x: clamp(16px, 6.4vw, 25px);
+  --gap-y: clamp(8px, calc((var(--vh) - 560px) / 7), 19px);
+  --key-size: clamp(54px, min(20vw, calc((var(--vh) - 174px - 4 * var(--gap-y)) / 5)), 78px);
+  --call-size: var(--key-size);
+  --call-gap: var(--gap-y);
+  --nav-band: clamp(24px, calc(var(--vh) - 616px), 141px);
+}
+/* PC의 휴대폰 틀은 창보다 낮으므로, 높이에 맞춘 치수와 낮은 화면 규칙은 창이 아니라 틀(.device) 높이를 기준으로 한다. */
+@supports (container-type: size) {
+  :root { --vh: 100cqh; }
+  .device { container-type: size; }
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --page: #e9e9ee;
+    --bg: #fff;
+    --fg: #000;
+    --muted: #6c6c70;
+    --key: #e5e5ea;
+    --key-hover: #dcdce1;
+    --key-press: #aeaeb4;
+    --key-fg: #000;
+    --icon-soft: #8e8e93;
+    --link: #007aff;
+    --ring: #000;
+  }
+}
+
+/* 토스 미니앱은 라이트 모드만 지원하므로 시스템 다크 모드와 상관없이 밝은 색을 쓴다. */
+:root[data-platform="toss"] {
+  color-scheme: light;
+  --page: #fff;
+  --bg: #fff;
+  --fg: #191f28;
+  --muted: #6b7684;
+  --key: #f2f4f6;
+  --key-hover: #e5e8eb;
+  --key-press: #c9ced4;
+  --key-fg: #191f28;
+  --icon-soft: #8b95a1;
+  --link: #3182f6;
+  --ring: #191f28;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button { font: inherit; color: inherit; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* ── 기기 프레임 ───────────────────────────────────── */
+.device {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* 기기 모양(아이폰·갤럭시)을 고르기 전(main.js가 data-os를 정하기 전)에는 그리지 않는다.
+   안드로이드에서 아이폰 모양이 잠깐 보였다가 바뀌는 일이 없게 한다. */
+:root:not([data-os]) .device { display: none; }
+
+/* 넓은 화면에서는 휴대폰 모양 안에 보여준다. */
+@media (min-width: 560px) and (min-height: 720px) {
+  :root:not([data-platform="toss"]) body {
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(60vmax 60vmax at 20% 10%, rgb(52 199 89 / 0.08), transparent 60%),
+      radial-gradient(50vmax 50vmax at 85% 90%, rgb(10 132 255 / 0.1), transparent 60%),
+      var(--page);
+  }
+  :root:not([data-platform="toss"]) .device {
+    width: 390px;
+    height: min(844px, calc(100dvh - 56px));
+    border-radius: 54px;
+    box-shadow:
+      0 0 0 11px #111113,
+      0 0 0 12px #3a3a3c,
+      0 40px 90px rgb(0 0 0 / 0.45);
+  }
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding:
+    env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.screen[hidden] { display: none; }
+
+/* ── 키패드 화면 ───────────────────────────────────── */
+.display {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 20px 18px;
+  text-align: center;
+  /* 아주 낮은 화면에서도 키패드를 덮지 않게, 넘치면 이 칸 안에서만 스크롤한다. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.display::-webkit-scrollbar { display: none; }
+/* 가운데 정렬하되, 넘칠 때는 위쪽이 잘리지 않고 맨 위부터 보이게 한다. */
+.display::before,
+.display::after { content: ""; flex: 1 0 0; }
+/* 번호를 누르면 실제 앱처럼 화면 위쪽(번호 가운데가 위에서 약 54px)에 나온다. */
+.display:not(.is-empty) { padding-top: 32px; }
+.display:not(.is-empty)::before { flex: 0 0 0; }
+
+.number {
+  display: block;
+  max-width: 100%;
+  min-height: 1.2em;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.number[data-size="m"] { font-size: 31px; }
+.number[data-size="s"] { font-size: 25px; }
+
+/* 실제 아이폰처럼 번호 아래에 받을 사람이 둥근 알약 모양으로 뜬다. */
+.caller-id {
+  margin: 13px 0 0;
+  min-height: 1.4em;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--key);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.caller-id:empty { background: none; }
+.caller-id.is-danger { color: var(--danger); }
+
+.display.is-empty .number,
+.display.is-empty .caller-id { display: none; }
+
+.dial-intro { padding: 4px 0; }
+.dial-intro p {
+  margin: 0 0 12px;
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.quick-call {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) { .quick-call:hover { background: var(--key-hover); } }
+.quick-call:active { background: var(--key-press); }
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, var(--key-size));
+  gap: var(--gap-y) var(--gap-x);
+  justify-content: center;
+}
+
+.key {
+  width: var(--key-size);
+  height: var(--key-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--key);
+  color: var(--key-fg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  /* 진짜 폰처럼 누르면 즉시 밝아지고, 떼면 천천히 돌아온다. */
+  transition: background-color 420ms ease-out;
+}
+@media (hover: hover) { .key:hover { background: var(--key-hover); } }
+.key.is-pressed { background: var(--key-press); transition-duration: 0ms; }
+
+.digit {
+  font-size: calc(var(--key-size) * 0.46);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.letters {
+  margin-top: 1px;
+  min-height: 1.15em;
+  font-size: calc(var(--key-size) * 0.135);
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-indent: 0.17em;
+}
+.key[data-key="1"] .letters { visibility: hidden; }
+.key--sym .digit { font-size: calc(var(--key-size) * 0.5); }
+.key[data-key="*"] .digit { font-size: calc(var(--key-size) * 0.62); translate: 0 14%; }
+
+.dial-actions {
+  display: grid;
+  grid-template-columns: repeat(3, var(--key-size));
+  gap: var(--gap-x);
+  justify-content: center;
+  justify-items: center;
+  align-items: center;
+  padding: var(--call-gap) 0 max(var(--nav-band), calc(env(safe-area-inset-bottom) + 12px));
+}
+
+.call-btn,
+.hangup-btn {
+  width: var(--call-size);
+  height: var(--call-size);
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 380ms ease-out, scale 150ms ease-out;
+}
+.call-btn { background: var(--accent); }
+.call-btn:active { background: var(--accent-press); transition-duration: 0ms; }
+.call-btn svg,
+.hangup-btn svg { width: 44%; height: 44%; fill: currentColor; }
+
+.backspace {
+  width: var(--key-size);
+  height: var(--key-size);
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--icon-soft);
+  cursor: pointer;
+  visibility: hidden;
+  touch-action: manipulation;
+  transition: opacity 150ms ease-out;
+}
+.backspace.is-visible { visibility: visible; }
+.backspace svg { width: 34%; height: 34%; fill: currentColor; }
+.backspace:active { opacity: 0.5; }
+
+.display.shake { animation: shake 360ms ease-in-out; }
+
+/* ── 통화 화면 ─────────────────────────────────────── */
+.call {
+  --hue: 210;
+  --level: 0;
+  --mic: 0;
+  /* 실제 아이폰 통화 화면(iOS 26 스크린샷을 잰 값): 통화 시간이 이름 위, 버튼은 지름 약 77pt·가로 간격 약 119pt,
+     종료 버튼도 같은 크기로 버튼 줄 126pt 아래(화면 아래에서 106pt)에 있다. */
+  --head-top: 51px;
+  --status-size: 17px;
+  --name-size: 30px;
+  --name-weight: 600;
+  --name-gap: 5px;
+  --ctl-size: clamp(56px, 19.7vw, 77px);
+  --ctl-col: 119px;
+  --ctl-label: 13px;
+  --ctl-top: 20px;
+  --end-size: var(--ctl-size);
+  --end-gap: 26px;
+  --end-bottom: 67px;
+  --end-safe: 33px;
+  /* 통화 화면 색. 웹은 실제 폰처럼 어둡고, 토스 미니앱은 라이트 모드만 지원해서 밝다(아래 재정의). */
+  --call-fg: #fff;
+  --call-fg-1: rgb(255 255 255 / 0.85);
+  --call-fg-2: rgb(255 255 255 / 0.72);
+  --call-fg-3: rgb(255 255 255 / 0.62);
+  --call-fg-4: rgb(255 255 255 / 0.45);
+  --call-surface: rgb(255 255 255 / 0.15);
+  --call-surface-hover: rgb(255 255 255 / 0.22);
+  --call-surface-press: rgb(255 255 255 / 0.38);
+  --call-key-press: rgb(255 255 255 / 0.5);
+  --call-line: rgb(255 255 255 / 0.18);
+  --call-input: rgb(255 255 255 / 0.1);
+  --call-on: #fff;
+  --call-on-fg: #000;
+  --call-listen-line: rgb(255 255 255 / 0.7);
+  --call-aurora: 0;
+  /* 아이폰 통화 화면: 연락처 사진이 없을 때처럼 어두운 회색 배경 */
+  --call-bg: linear-gradient(180deg, #57575c 0%, #2f2f33 46%, #161618 100%);
+  --avatar: linear-gradient(180deg, #a7acb9, #858a96);
+  --avatar-glow: rgb(255 255 255 / 0.2);
+  --orb-line: rgb(255 255 255 / 0.6);
+  --ring: #fff; /* 웹의 아이폰 통화 화면은 라이트 모드에서도 어두우므로 포커스 링은 흰색 */
+  color: var(--call-fg);
+  background: var(--call-bg);
+  overflow: hidden;
+  isolation: isolate;
+  animation: call-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: var(--call-aurora); }
+.aurora span {
+  position: absolute;
+  width: 140%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, hsl(var(--hue) 85% 55% / 0.42), transparent 62%);
+  left: -55%;
+  top: -40%;
+  animation: drift 16s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(2) {
+  background: radial-gradient(circle, hsl(calc(var(--hue) + 55) 85% 55% / 0.32), transparent 62%);
+  left: 20%;
+  top: 25%;
+  animation-duration: 21s;
+  animation-delay: -6s;
+}
+.aurora span:nth-child(3) {
+  background: radial-gradient(circle, hsl(calc(var(--hue) - 50) 85% 50% / 0.28), transparent 62%);
+  left: -40%;
+  top: 60%;
+  animation-duration: 25s;
+  animation-delay: -12s;
+}
+.call[data-state="ended"] .aurora { opacity: calc(var(--call-aurora) * 0.35); transition: opacity 600ms ease-out; }
+
+.call-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--head-top) 24px 0;
+  text-align: center;
+}
+/* 실제 전화 앱처럼 통화 상태·시간이 맨 위, 그 아래 이름과 번호 */
+.call-status {
+  order: 1;
+  margin: 0;
+  min-height: 1.4em;
+  font-size: var(--status-size);
+  line-height: 1.4;
+  color: var(--call-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+.call-name {
+  order: 2;
+  margin: var(--name-gap) 0 0;
+  font-size: var(--name-size);
+  font-weight: var(--name-weight);
+  letter-spacing: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.call-sub {
+  order: 3;
+  margin: 4px 0 0;
+  min-height: 1.4em;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--call-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 24px 0;
+}
+
+/* 전화 상대: 실제 전화처럼 연락처 사진 자리의 동그라미(사람 모양). 말하거나 들을 때 테두리가 일렁인다. */
+.orb {
+  position: relative;
+  flex: none;
+  width: min(168px, calc(var(--vh) * 0.22));
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 500ms ease-out, filter 500ms ease-out;
+}
+.orb > span { position: absolute; border-radius: 50%; pointer-events: none; }
+.orb-glow {
+  inset: 0;
+  background: radial-gradient(circle, var(--avatar-glow) 52%, transparent 70%);
+  scale: calc(1 + var(--level) * 0.22 + var(--mic) * 0.1);
+  opacity: calc(var(--level) + var(--mic) * 0.6);
+  transition: scale 120ms linear, opacity 120ms linear;
+}
+.orb-core {
+  inset: 14%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M12 13.2a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8zm0 2c-4.9 0-8.8 2.6-8.8 5.8V24h17.6v-3c0-3.2-3.9-5.8-8.8-5.8z'/%3E%3C/svg%3E") center / 100% no-repeat, var(--avatar);
+  scale: calc(1 + var(--level) * 0.04);
+  transition: scale 90ms linear;
+}
+.orb-ring {
+  inset: 14%;
+  border: 2px solid var(--orb-line);
+  opacity: 0;
+}
+
+.call[data-state="ringing"] .orb-ring { animation: ripple 2s ease-out infinite; }
+.call[data-state="ringing"] .orb-ring--late { animation-delay: 1s; }
+.call[data-activity="listening"] .orb-ring { opacity: calc(0.25 + var(--mic) * 0.75); scale: calc(1.12 + var(--mic) * 0.25); border-color: var(--call-listen-line); transition: scale 120ms linear, opacity 120ms linear; }
+.call[data-activity="listening"] .orb-glow { animation: breathe 2.8s ease-in-out infinite; }
+.call[data-state="ended"] .orb { opacity: 0.35; filter: grayscale(1); }
+
+.hint {
+  margin: 18px 0 0;
+  min-height: 1.4em;
+  font-size: 14px;
+  color: var(--call-fg-3);
+  text-align: center;
+}
+.call[data-state="ended"] .hint { color: var(--call-fg); font-weight: 650; }
+
+/* 위기 신호가 감지되면 실제 상담 전화(109)로 바로 거는 버튼. 그동안은 안내 문구 자리를 대신한다. */
+.safety-card {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid var(--call-line);
+  border-radius: 999px;
+  background: var(--call-surface);
+  color: var(--call-fg);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.safety-card[hidden] { display: none; }
+.safety-card svg { width: 16px; height: 16px; fill: var(--accent); flex: none; }
+.safety-card strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .safety-card:hover { background: var(--call-surface-hover); } }
+.safety-card:active { background: var(--call-surface-press); }
+.call.has-safety .hint { display: none; }
+
+.captions {
+  width: 100%;
+  max-width: 330px;
+  margin-top: 14px;
+  flex: 0 1 min(150px, calc(var(--vh) * 0.18));
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  overflow: hidden;
+  text-align: center;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+}
+.cap { margin: 0; overflow-wrap: anywhere; }
+.cap-ai { font-size: 18px; line-height: 1.45; font-weight: 500; }
+.cap-ai:not(:empty)::before { content: "상대 · 합성 음성  "; font-size: 12px; font-weight: 700; color: var(--call-fg-4); }
+.cap-me { font-size: 15px; line-height: 1.4; color: var(--call-fg-3); }
+.cap-me:not(:empty)::before { content: "나  "; font-size: 12px; font-weight: 700; color: var(--call-fg-4); }
+.cap-me.is-interim { color: var(--call-fg-4); }
+
+/* ── 끊은 뒤: 통화 내용이 적힌 종이를 구겨 휴지통에 버린다 ──────────────
+   진짜 자막은 끊는 순간 지우고(main.js), 여기서는 종이에 옮겨 적은 사본만 움직인다.
+   자막 없이 말로만 털어놓았으면 글 대신 줄만 그어진 종이가 나온다. */
+.call[data-state="ended"] .captions { position: relative; overflow: visible; mask-image: none; }
+.wipe { display: none; position: absolute; inset: 0; pointer-events: none; --wipe-time: 1500ms; }
+.call[data-state="ended"] .wipe { display: block; }
+.wipe-toss {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.28));
+}
+.wipe-paper {
+  position: absolute;
+  inset: 0 10%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 12px;
+  overflow: hidden;
+  background: #f6f2e8;
+  color: #2b2b2e;
+  transform-origin: 50% 20px; /* 구겨진 공의 중심. 날아가는 동안 제자리에서 돈다. */
+  animation: wipe-fade 900ms ease-out both; /* 움직임 줄이기: 구기지 않고 흐려지며 사라진다 */
+}
+/* 구김살: 공 중심에서 퍼지는 밝고 어두운 면 */
+.wipe-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from 20deg at 50% 20px, rgb(0 0 0 / 0.16) 0 40deg, transparent 0 95deg, rgb(0 0 0 / 0.24) 0 150deg, rgb(255 255 255 / 0.6) 0 200deg, rgb(0 0 0 / 0.1) 0 260deg, transparent 0 310deg, rgb(0 0 0 / 0.18) 0);
+  opacity: 0;
+}
+.wipe-ink {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.wipe-lines { display: none; flex-direction: column; align-items: center; gap: 10px; }
+.wipe-lines span { width: 64%; height: 6px; border-radius: 3px; background: rgb(0 0 0 / 0.16); }
+.wipe-lines span:nth-child(2) { width: 80%; }
+.wipe-lines span:nth-child(3) { width: 46%; }
+.wipe.is-blank .wipe-ink { display: none; }
+.wipe.is-blank .wipe-lines { display: flex; }
+.wipe-bin {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 36px;
+  height: 38px;
+  margin-left: -18px;
+  fill: none;
+  stroke: var(--call-fg-1);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: 50% 100%;
+  display: none;
+}
+.wipe-bin-body { fill: var(--call-surface); }
+/* 구기고 던지는 움직임은 움직임 줄이기를 켜지 않은 기기에서만 쓴다. */
+@media (prefers-reduced-motion: no-preference) {
+  .wipe-toss { animation: wipe-toss var(--wipe-time) linear both; }
+  .wipe-paper { animation: wipe-crumple var(--wipe-time) linear both; }
+  .wipe-paper::after { animation: wipe-creases var(--wipe-time) linear both; }
+  .wipe-ink, .wipe-lines { animation: wipe-ink var(--wipe-time) linear both; }
+  .wipe-bin { display: block; animation: wipe-bin var(--wipe-time) linear both; }
+}
+
+.incall-pad {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  /* 버튼 줄과 종료 버튼이 실제 앱 높이에 있으므로, 남은 높이에 맞춰 키를 줄인다. */
+  --gap-y: clamp(6px, calc(var(--vh) * 0.012), 12px);
+  --key-size: clamp(48px, min(18vw, calc(var(--vh) * 0.074)), 74px);
+}
+.incall-pad[hidden] { display: none; }
+.call.pad-open .stage { display: none; }
+.call.pad-open .call-head { opacity: 0.55; }
+/* 진짜 폰처럼 키패드가 아래 영역을 차지한다. 글 입력창은 키패드를 닫으면 다시 나온다. */
+.call.pad-open .type-bar { display: none; }
+.dtmf-digits {
+  min-height: 1.2em;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.keypad--incall .key { background: var(--call-surface); color: var(--call-fg); }
+@media (hover: hover) { .keypad--incall .key:hover { background: var(--call-surface-hover); } }
+.keypad--incall .key.is-pressed { background: var(--call-key-press); }
+
+.type-bar {
+  display: flex;
+  gap: 8px;
+  width: min(100% - 40px, 340px);
+  margin: 14px auto 0;
+}
+.type-bar[hidden] { display: none; }
+.type-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid var(--call-line);
+  background: var(--call-input);
+  color: var(--call-fg);
+  font: inherit;
+  font-size: 16px; /* iOS 확대 방지 */
+}
+.type-bar input::placeholder { color: var(--call-fg-4); }
+.type-bar input:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+.type-bar button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.type-bar button svg { width: 20px; height: 20px; fill: currentColor; }
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, var(--ctl-col)));
+  justify-content: center;
+  gap: 0;
+  width: calc(100% - 24px);
+  margin: var(--ctl-top) auto 0;
+}
+.ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--call-fg);
+  font-size: var(--ctl-label);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ctl:focus-visible { outline: none; }
+.ctl:focus-visible .ctl-icon { outline: 3px solid var(--ring); outline-offset: 3px; }
+.ctl-icon {
+  width: var(--ctl-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--call-surface);
+  transition: background-color 260ms ease-out, color 260ms ease-out;
+}
+.ctl-icon svg { width: 44%; height: 44%; fill: currentColor; }
+@media (hover: hover) { .ctl:hover .ctl-icon { background: var(--call-surface-hover); } }
+.ctl:active .ctl-icon { background: var(--call-surface-press); transition-duration: 0ms; }
+.ctl[aria-pressed="true"] .ctl-icon { background: var(--call-on); color: var(--call-on-fg); }
+.ctl-label { color: var(--call-fg-1); white-space: nowrap; }
+
+.end-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: var(--end-gap) 0 max(var(--end-bottom), calc(env(safe-area-inset-bottom) + var(--end-safe)));
+}
+.hangup-btn { --call-size: var(--end-size); background: var(--danger); }
+.hangup-btn svg { rotate: 135deg; }
+.hangup-btn:active { background: var(--danger-press); transition-duration: 0ms; }
+.hide-pad {
+  position: absolute;
+  right: max(28px, 9%);
+  top: 50%;
+  translate: 0 -60%;
+  border: 0;
+  background: none;
+  color: var(--call-fg);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 10px;
+}
+.hide-pad[hidden] { display: none; }
+
+.call[data-state="ended"] .controls,
+.call[data-state="ended"] .type-bar,
+.call[data-state="ended"] .end-row { opacity: 0.4; pointer-events: none; transition: opacity 300ms ease-out; }
+
+/* ── 낮은 화면 ──────────────────────────────────────
+   토스 앱 안에서는 상단 내비게이션 바만큼 화면이 줄어든다(작은 폰은 600px 안팎).
+   키 크기와 여백을 줄여 번호와 키패드가 겹치지 않게 한다. */
+@media (max-height: 760px) {
+  .call { --head-top: 20px; --name-size: 28px; }
+  .display { padding: 12px 20px 10px; }
+  .display:not(.is-empty) { padding-top: 12px; }
+  .orb { width: min(150px, calc(var(--vh) * 0.17)); }
+  .hint { margin-top: 10px; }
+  .captions { flex-basis: min(130px, calc(var(--vh) * 0.16)); }
+}
+@container (max-height: 760px) {
+  .call { --head-top: 20px; --name-size: 28px; }
+  .display { padding: 12px 20px 10px; }
+  .display:not(.is-empty) { padding-top: 12px; }
+  .orb { width: min(150px, calc(var(--vh) * 0.17)); }
+  .hint { margin-top: 10px; }
+  .captions { flex-basis: min(130px, calc(var(--vh) * 0.16)); }
+}
+/* 700px 이하(작은 폰): 버튼과 여백도 줄인다. */
+@media (max-height: 700px) {
+  .call { --head-top: 16px; --ctl-size: clamp(52px, 16vw, 62px); --ctl-top: 12px; --end-size: clamp(58px, 18vw, 68px); --end-gap: 14px; --end-bottom: 22px; --end-safe: 12px; }
+  .incall-pad { gap: 10px; }
+  .dtmf-digits { font-size: 24px; }
+}
+@container (max-height: 700px) {
+  .call { --head-top: 16px; --ctl-size: clamp(52px, 16vw, 62px); --ctl-top: 12px; --end-size: clamp(58px, 18vw, 68px); --end-gap: 14px; --end-bottom: 22px; --end-safe: 12px; }
+  .incall-pad { gap: 10px; }
+  .dtmf-digits { font-size: 24px; }
+}
+/* 토스 미니앱: 라이트 모드만 지원하므로 아이폰 모양 통화 화면도 밝은 연락처 배경처럼 */
+:root[data-platform="toss"] .call {
+  --call-bg: linear-gradient(180deg, #dfe1e6 0%, #eceef1 46%, #f5f6f8 100%);
+  --call-fg: #191f28;
+  --call-fg-1: rgb(25 31 40 / 0.85);
+  --call-fg-2: rgb(25 31 40 / 0.68);
+  --call-fg-3: rgb(25 31 40 / 0.6);
+  --call-fg-4: rgb(25 31 40 / 0.45);
+  --call-surface: rgb(25 31 40 / 0.08);
+  --call-surface-hover: rgb(25 31 40 / 0.12);
+  --call-surface-press: rgb(25 31 40 / 0.2);
+  --call-key-press: rgb(25 31 40 / 0.22);
+  --call-line: rgb(25 31 40 / 0.12);
+  --call-input: rgb(255 255 255 / 0.75);
+  --call-on: #191f28;
+  --call-on-fg: #fff;
+  --call-listen-line: rgb(25 31 40 / 0.45);
+  --avatar: linear-gradient(180deg, #b9bdc7, #9ba0ab);
+  --avatar-glow: rgb(25 31 40 / 0.1);
+  --orb-line: rgb(25 31 40 / 0.35);
+  --ring: #191f28;
+}
+
+/* ── 갤럭시 모양(안드로이드) ──────────────────────────────
+   갤럭시 전화 앱처럼: 배경 없는 숫자 키패드, 연락처 색 동그라미, 둥근 사각형 버튼, 시스템 다크 모드를 따르는 통화 화면.
+   위의 아이폰 모양(기본) 위에 다른 점만 덮어쓴다. */
+:root[data-os="android"] {
+  --font: system-ui, Roboto, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+  --accent: #1fb25a;
+  --accent-press: #66cf8f;
+  --danger: #f23f36;
+  --danger-press: #f7827c;
+  /* 실제 갤럭시 전화 앱(One UI 8.5) 키패드 치수: 가로 간격 116dp, 세로 간격 83dp, 통화 버튼 65dp.
+     통화 버튼 가운데가 화면 아래에서 113dp(아래 탭 막대 자리 80dp를 비운다). */
+  --gap-y: clamp(4px, calc((var(--vh) - 560px) / 7), 11px);
+  --key-size: clamp(52px, min(18.5vw, calc((var(--vh) - 261px - 3 * var(--gap-y)) / 4)), 72px);
+  --gap-x: calc(clamp(88px, 29.7vw, 116px) - var(--key-size));
+  --call-size: clamp(54px, 16.7vw, 65px);
+  --call-gap: calc(var(--gap-y) + 8px);
+  --nav-band: clamp(20px, calc(var(--vh) - 565px), 77px);
+}
+:root[data-os="android"] .key { background: transparent; }
+@media (hover: hover) { :root[data-os="android"] .key:hover { background: var(--key); } }
+:root[data-os="android"] .key.is-pressed { background: var(--key-press); }
+:root[data-os="android"] .digit { font-size: calc(var(--key-size) * 0.486); }
+:root[data-os="android"] .letters {
+  margin-top: 2px;
+  font-size: calc(var(--key-size) * 0.17);
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-indent: 0.02em;
+}
+/* 갤럭시는 번호 아래 받는 사람을 알약 없이 글자로만 보여 준다. */
+:root[data-os="android"] .caller-id { background: none; padding: 0; margin-top: 8px; }
+
+:root[data-os="android"] .call {
+  /* 실제 갤럭시 통화 화면(One UI 8.5): 맨 위 통화 상태, 한참 아래 큰 이름, 둥근 사각형 버튼 69dp·가로 간격 113dp,
+     종료 버튼 72dp는 화면 아래에서 118dp, 버튼 줄과 142dp 떨어져 있다. */
+  --head-top: 18px;
+  --status-size: 16px;
+  --name-size: 42px;
+  --name-weight: 500;
+  --name-gap: 51px;
+  --ctl-size: clamp(56px, 17.7vw, 69px);
+  --ctl-col: 113px;
+  --ctl-label: 14px;
+  --end-size: clamp(56px, 18.5vw, 72px);
+  --end-gap: 46px;
+  --end-bottom: 82px;
+  --end-safe: 58px;
+  --call-bg: linear-gradient(180deg, #e9eef6 0%, #f4f5f7 42%, #f7f7f8 100%);
+  --call-fg: #000;
+  --call-fg-1: rgb(0 0 0 / 0.82);
+  --call-fg-2: rgb(0 0 0 / 0.6);
+  --call-fg-3: rgb(0 0 0 / 0.55);
+  --call-fg-4: rgb(0 0 0 / 0.42);
+  --call-surface: rgb(0 0 0 / 0.06);
+  --call-surface-hover: rgb(0 0 0 / 0.09);
+  --call-surface-press: rgb(0 0 0 / 0.16);
+  --call-key-press: rgb(0 0 0 / 0.12);
+  --call-line: rgb(0 0 0 / 0.08);
+  --call-input: rgb(0 0 0 / 0.05);
+  --call-on: #3a7bf0;
+  --call-on-fg: #fff;
+  --call-listen-line: hsl(var(--hue) 60% 50% / 0.6);
+  --avatar: linear-gradient(180deg, hsl(var(--hue) 62% 78%), hsl(var(--hue) 50% 66%));
+  --avatar-glow: hsl(var(--hue) 70% 60% / 0.2);
+  --orb-line: hsl(var(--hue) 60% 55% / 0.55);
+  --ring: #000;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-os="android"]:not([data-platform="toss"]) .call {
+    --call-bg: linear-gradient(180deg, #1b1f27 0%, #0d0e10 42%, #000 100%);
+    --call-fg: #fff;
+    --call-fg-1: rgb(255 255 255 / 0.85);
+    --call-fg-2: rgb(255 255 255 / 0.62);
+    --call-fg-3: rgb(255 255 255 / 0.58);
+    --call-fg-4: rgb(255 255 255 / 0.42);
+    --call-surface: rgb(255 255 255 / 0.1);
+    --call-surface-hover: rgb(255 255 255 / 0.14);
+    --call-surface-press: rgb(255 255 255 / 0.22);
+    --call-key-press: rgb(255 255 255 / 0.18);
+    --call-line: rgb(255 255 255 / 0.12);
+    --call-input: rgb(255 255 255 / 0.08);
+    --avatar: linear-gradient(180deg, hsl(var(--hue) 40% 58%), hsl(var(--hue) 34% 46%));
+    --ring: #fff;
+  }
+}
+/* 통화 버튼은 동그라미 대신 둥근 사각형, 통화 중 키패드는 배경 없는 숫자 */
+:root[data-os="android"] .ctl-icon { border-radius: 32%; }
+:root[data-os="android"] .orb { width: min(133px, calc(var(--vh) * 0.17)); }
+@media (max-height: 760px) {
+  :root[data-os="android"] .call { --head-top: 12px; --name-size: 34px; --name-gap: 16px; }
+}
+@container (max-height: 760px) {
+  :root[data-os="android"] .call { --head-top: 12px; --name-size: 34px; --name-gap: 16px; }
+}
+@media (max-height: 700px) {
+  :root[data-os="android"] .call { --head-top: 10px; --name-size: 30px; --name-gap: 8px; --ctl-size: clamp(52px, 16vw, 60px); --ctl-top: 12px; --end-size: clamp(56px, 17vw, 64px); --end-gap: 14px; --end-bottom: 22px; --end-safe: 12px; }
+}
+@container (max-height: 700px) {
+  :root[data-os="android"] .call { --head-top: 10px; --name-size: 30px; --name-gap: 8px; --ctl-size: clamp(52px, 16vw, 60px); --ctl-top: 12px; --end-size: clamp(56px, 17vw, 64px); --end-gap: 14px; --end-bottom: 22px; --end-safe: 12px; }
+}
+:root[data-os="android"] .keypad--incall .key { background: transparent; }
+@media (hover: hover) { :root[data-os="android"] .keypad--incall .key:hover { background: var(--call-surface); } }
+:root[data-os="android"] .keypad--incall .key.is-pressed { background: var(--call-key-press); }
+
+/* ── 긴급 번호 시트 ─────────────────────────────────── */
+.sheet {
+  --ring: #fff;
+  --sheet-bg: #1c1c1e;
+  --sheet-fg: #fff;
+  --sheet-fg-2: rgb(255 255 255 / 0.78);
+  --sheet-btn: rgb(255 255 255 / 0.1);
+  width: min(100% - 40px, 340px);
+  padding: 24px 22px 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sheet-bg);
+  color: var(--sheet-fg);
+  text-align: center;
+}
+:root[data-platform="toss"] .sheet {
+  --ring: #191f28;
+  --sheet-bg: #fff;
+  --sheet-fg: #191f28;
+  --sheet-fg-2: #4e5968;
+  --sheet-btn: #f2f4f6;
+}
+.sheet::backdrop { background: rgb(0 0 0 / 0.55); backdrop-filter: blur(6px); }
+.sheet h2 { margin: 0 0 10px; font-size: 19px; }
+.sheet p { margin: 0 0 18px; font-size: 15px; line-height: 1.55; color: var(--sheet-fg-2); word-break: keep-all; }
+.sheet-actions { display: grid; gap: 8px; }
+.sheet-btn {
+  display: block;
+  padding: 13px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--sheet-btn);
+  color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sheet-btn--danger { background: var(--danger); color: #fff; }
+.sheet-btn--primary { background: var(--sheet-fg); color: var(--sheet-bg); }
+
+/* ── 움직임 ─────────────────────────────────────────── */
+@keyframes shake {
+  20% { translate: -10px 0; }
+  40% { translate: 8px 0; }
+  60% { translate: -6px 0; }
+  80% { translate: 3px 0; }
+}
+@keyframes call-in { from { opacity: 0; scale: 1.04; } }
+@keyframes drift {
+  from { translate: 0 0; scale: 1; }
+  to { translate: 12% 8%; scale: 1.15; }
+}
+@keyframes ripple {
+  0% { opacity: 0.8; scale: 1; }
+  100% { opacity: 0; scale: 1.9; }
+}
+@keyframes breathe { 50% { scale: 1.08; opacity: 0.85; } }
+/* 종이 한 장 → 모서리가 접힘 → 뭉침 → 공. 꼭짓점 12개가 그대로 안쪽으로 모인다. */
+@keyframes wipe-crumple {
+  0% { opacity: 0; rotate: 0deg; clip-path: polygon(0 0, 33% 0, 67% 0, 100% 0, 100% 33%, 100% 67%, 100% 100%, 67% 100%, 33% 100%, 0 100%, 0 67%, 0 33%); }
+  8% { opacity: 1; rotate: 0deg; clip-path: polygon(0 0, 33% 0, 67% 0, 100% 0, 100% 33%, 100% 67%, 100% 100%, 67% 100%, 33% 100%, 0 100%, 0 67%, 0 33%); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  28% { rotate: -3deg; clip-path: polygon(9% 12%, 30% 3%, 64% 10%, 92% 5%, 96% 36%, 89% 68%, 94% 92%, 66% 86%, 36% 96%, 7% 88%, 10% 62%, 4% 30%); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  46% { rotate: 4deg; clip-path: polygon(calc(50% - 58px) 6px, calc(50% - 20px) 0px, calc(50% + 18px) 8px, calc(50% + 54px) 2px, calc(50% + 62px) 22px, calc(50% + 50px) 40px, calc(50% + 56px) 58px, calc(50% + 16px) 52px, calc(50% - 22px) 60px, calc(50% - 52px) 54px, calc(50% - 64px) 38px, calc(50% - 50px) 20px); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  60% { rotate: -10deg; clip-path: polygon(calc(50% - 11px) 9px, calc(50% - 3px) 8px, calc(50% + 4px) 5px, calc(50% + 9px) 11px, calc(50% + 15px) 16px, calc(50% + 13px) 23px, calc(50% + 11px) 31px, calc(50% + 3px) 33px, calc(50% - 4px) 35px, calc(50% - 9px) 29px, calc(50% - 15px) 24px, calc(50% - 13px) 17px); }
+  100% { opacity: 1; rotate: 200deg; clip-path: polygon(calc(50% - 11px) 9px, calc(50% - 3px) 8px, calc(50% + 4px) 5px, calc(50% + 9px) 11px, calc(50% + 15px) 16px, calc(50% + 13px) 23px, calc(50% + 11px) 31px, calc(50% + 3px) 33px, calc(50% - 4px) 35px, calc(50% - 9px) 29px, calc(50% - 15px) 24px, calc(50% - 13px) 17px); }
+}
+@keyframes wipe-ink { 0%, 10% { opacity: 1; } 30%, 100% { opacity: 0; } }
+@keyframes wipe-creases { 0%, 10% { opacity: 0; } 46%, 100% { opacity: 1; } }
+/* 공이 살짝 떠올랐다가 휴지통 속으로 떨어진다. 100%는 자막 칸 높이(= 휴지통 바닥). */
+@keyframes wipe-toss {
+  0%, 62% { translate: 0 0; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  74% { translate: 0 -16px; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  90% { translate: 0 calc(100% - 52px); opacity: 1; animation-timing-function: linear; }
+  94%, 100% { translate: 0 calc(100% - 40px); opacity: 0; }
+}
+@keyframes wipe-bin {
+  /* 종이가 뭉쳐져 자리가 빈 뒤에 올라온다. */
+  0%, 38% { opacity: 0; translate: 0 8px; scale: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  56%, 91% { opacity: 1; translate: 0 0; scale: 1; }
+  95% { scale: 1.08 0.9; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call { animation: fade-in 200ms ease-out both; }
+  .aurora span,
+  .call[data-activity="listening"] .orb-glow { animation: none; }
+  .call[data-state="ringing"] .orb-ring { animation: none; opacity: 0.6; }
+  .display.shake { animation: none; }
+  .orb-glow, .orb-core { transition: none; }
+}
+@keyframes wipe-fade { 0% { opacity: 0; } 15%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
