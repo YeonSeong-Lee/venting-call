@@ -620,7 +620,8 @@ button { font: inherit; color: inherit; }
 }
 .incall-pad[hidden] { display: none; }
 .call.pad-open .stage { display: none; }
-.call.pad-open .call-head { opacity: 0.55; }
+/* 키패드를 열면 이름 위 여백을 줄여 상태 안내와 숫자 키가 겹치지 않게 한다. */
+.call.pad-open .call-head { --name-gap: 4px; opacity: 0.55; }
 /* 진짜 폰처럼 키패드가 아래 영역을 차지한다. 글 입력창은 키패드를 닫으면 다시 나온다. */
 .call.pad-open .type-bar { display: none; }
 .dtmf-digits {
@@ -985,3 +986,103 @@ button { font: inherit; color: inherit; }
 }
 @keyframes wipe-fade { 0% { opacity: 0; } 15%, 45% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
+
+/* 작은 상품 칸은 전화 안내 옆에 둔다. 키패드의 위치와 터치 영역은 유지한다. */
+.dial-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 360px;
+}
+.dial-intro[hidden] { display: none; }
+.intro-copy { text-align: left; }
+.intro-copy p { font-size: clamp(16px, 4.6vw, 19px); line-height: 1.45; word-break: keep-all; }
+.intro-copy .intro-guide { margin-bottom: 10px; font-size: 12px; line-height: 1.45; font-weight: 400; color: var(--muted); }
+.intro-copy .quick-call { padding-inline: 13px; font-size: 14px; white-space: nowrap; }
+.mini-shop { padding: 2px 9px; border: 1px solid var(--key); border-radius: 16px; }
+.mini-product {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mini-product + .mini-product { border-top: 1px solid var(--key); }
+.mini-product svg { width: 17px; height: 17px; flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.mini-product small { display: block; margin-top: 3px; font-size: 11px; font-weight: 650; color: var(--link); }
+.remember-option { display: flex; align-items: center; gap: 8px; text-align: left; font-size: 12px; margin-top: 10px; padding-block: 6px; }
+.remember-option[hidden], .call-privacy[hidden], .theme-options[hidden], .pending-memory[hidden] { display: none; }
+.remember-option input { width: 18px; height: 18px; flex: none; accent-color: var(--link); }
+.remember-option small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+:root[data-memory-owned="true"] .dial-actions { padding-bottom: max(12px, calc(var(--nav-band) - 44px), calc(env(safe-area-inset-bottom) + 12px)); }
+.shop-inline-status { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.shop-inline-status:empty { display: none; }
+.call-privacy { order: 4; margin: 8px 16px 0; font-size: 12px; color: var(--call-fg-2); }
+.call[data-retained="true"] .wipe { display: none; }
+.sheet { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
+.sheet-btn[hidden] { display: none; }
+.sheet-btn:disabled { opacity: 0.5; cursor: default; }
+.product-sheet p.product-price { color: var(--link); font-weight: 650; margin-bottom: 14px; }
+.product-sheet #product-description { text-align: left; font-size: 14px; }
+.product-status:empty { display: none; }
+.product-sheet .product-status { font-size: 13px; margin-block: 14px; }
+.theme-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.theme-choice {
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--sheet-btn);
+  color: var(--sheet-fg);
+  padding: 12px 8px 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.theme-choice[aria-pressed="true"] { border-color: var(--link); }
+.theme-sample { display: flex; justify-content: center; gap: 4px; margin-bottom: 7px; }
+.theme-sample i { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; font-style: normal; font-size: 16px; background: var(--key); color: var(--key-fg); }
+.theme-choice[data-theme-choice="lilac"] i { background: #e5dcf7; color: #49376e; border-radius: 10px; }
+.theme-choice[data-theme-choice="mint"] i { background: #d4efe4; color: #225b48; }
+.theme-choice[data-theme-choice="peach"] i { background: #ffe2d5; color: #7d4031; border-radius: 9px; }
+:root[data-keypad-theme="lilac"] .dialer .key { background: #e5dcf7; color: #49376e; border-radius: 32%; }
+:root[data-keypad-theme="mint"] .dialer .key { background: #d4efe4; color: #225b48; }
+:root[data-keypad-theme="peach"] .dialer .key { background: #ffe2d5; color: #7d4031; border-radius: 28%; }
+:root[data-keypad-theme]:not([data-keypad-theme="default"]) .dialer .letters { color: inherit; }
+:root[data-keypad-theme]:not([data-keypad-theme="default"]) .dialer .key.is-pressed { filter: brightness(0.85); }
+.memories-sheet { text-align: left; }
+.memories-sheet > p { font-size: 13px; }
+.memories-sheet > .sheet-btn { width: 100%; margin-top: 16px; }
+.memory-entry { padding: 15px 0; border-top: 1px solid var(--sheet-btn); }
+.memory-entry time { display: block; font-size: 12px; color: var(--sheet-fg-2); margin-bottom: 9px; }
+.memory-entry p { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; font-size: 14px; margin-bottom: 8px; }
+.memory-delete { min-height: 44px; border: 0; padding: 6px 10px; border-radius: 8px; background: var(--sheet-btn); color: var(--sheet-fg); font-size: 12px; cursor: pointer; }
+.pending-memory textarea { width: 100%; min-height: 110px; resize: vertical; font: inherit; color: var(--sheet-fg); background: var(--sheet-btn); border: 0; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.pending-memory > .sheet-btn { width: 100%; }
+@media (max-width: 350px) {
+  .display { padding-inline: 14px; }
+  .dial-intro { grid-template-columns: minmax(0, 1fr) 105px; gap: 8px; }
+  .mini-shop { padding-inline: 7px; }
+  .mini-product { gap: 5px; }
+  .intro-copy .quick-call { font-size: 13px; padding-inline: 11px; }
+}
+@media (max-height: 760px) {
+  .dial-intro { padding-block: 0; }
+  .intro-copy p, .intro-copy .intro-guide { margin-bottom: 6px; }
+  .mini-product { min-height: 54px; padding-block: 6px; font-size: 11px; line-height: 1.3; }
+  :root[data-memory-owned="true"] .dialer { --key-size: min(18vw, 64px); }
+}
+@container (max-height: 760px) {
+  .dial-intro { padding-block: 0; }
+  .intro-copy p, .intro-copy .intro-guide { margin-bottom: 6px; }
+  .mini-product { min-height: 54px; padding-block: 6px; font-size: 11px; line-height: 1.3; }
+  :root[data-memory-owned="true"] .dialer { --key-size: min(18vw, 64px); }
+}

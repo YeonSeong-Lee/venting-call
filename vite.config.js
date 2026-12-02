@@ -4,7 +4,7 @@
 // 웹 버전과 다른 점
 // - public/js/platform.js 대신 toss/platform.js(앱인토스 SDK: 햅틱, 뒤로가기, 마이크 권한, 화면 켜둠)를 쓴다.
 // - 라이트 모드 고정, 핀치 줌 막기, PWA 설치 정보 제거(앱인토스 출시 가이드).
-// - 외부 주소(https) 링크를 빼고, 남아 있으면 빌드를 멈춘다. 번들은 어떤 서버와도 통신하지 않는다.
+// - 외부 주소(https) 링크를 빼고, 남아 있으면 빌드를 멈춘다. 통화 내용은 전송하지 않으며 결제는 토스 브릿지를 쓴다.
 // - 웹 버전용 보안 정책(CSP) meta는 뺀다. 토스 WebView에서는 앱인토스 브릿지가 돌아야 하므로 이전 번들처럼 CSP 없이 둔다.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

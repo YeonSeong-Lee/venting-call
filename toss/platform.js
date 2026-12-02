@@ -3,13 +3,17 @@
 //
 // 앱인토스 브릿지 호출은 응답 시한이 없다(timeout 0). 토스 앱 밖(일반 브라우저·로컬 테스트)에서는
 // 응답이 영영 오지 않을 수 있으므로, 토스 앱 안인지 먼저 확인하고 기다릴 때는 항상 시한을 둔다.
-import { Device, Screen, graniteEvent, getPermission, requestPermission, openPermissionDialog } from '@apps-in-toss/web-framework';
+import { Device, Screen, IAP, graniteEvent, getPermission, requestPermission, openPermissionDialog } from '@apps-in-toss/web-framework';
 import { haptic as vibrate } from '../public/js/haptics.js';
+import { createPurchases } from '../public/js/purchases.js';
+import config from '../toss.config.json';
 
 export const PLATFORM = 'toss';
 
 /** 토스 앱이 페이지를 열기 전에 넣어 주는 값이 있으면 토스 앱 안이다. */
 const inToss = typeof window !== 'undefined' && window.__appsInTossConstants != null;
+
+export const makePurchases = (data) => createPurchases({ iap: inToss ? IAP : null, skus: config.products, data });
 
 const quiet = (fn) => {
   try {

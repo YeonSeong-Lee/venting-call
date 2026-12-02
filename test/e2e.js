@@ -205,15 +205,20 @@ try {
     const page = await openPhone(base, { mockSpeech: true });
     assert.equal(await page.$eval('html', (el) => el.dataset.os), 'ios');
     assert.match(await text(page, '#dial-intro'), /가상 전화에 털어놓고,\s*끊으면 지워져요/);
+    assert.match(await text(page, '#intro-guide'), /인사 뒤에는 답하지 않는 가상 전화/);
     assert.equal(await page.$$eval('link[rel="stylesheet"]', (ls) => ls.map((l) => l.getAttribute('href'))).then((h) => h.join()), './styles.css');
     await shot(page, '01-dialer-empty');
-    await page.tap('#quick-call');
+    await page.tap('#call');
     await waitAttr(page, '#call-screen', 'data-state', 'connected');
     assert.equal(await text(page, '#call-sub'), '가상 전화');
     await waitAttr(page, '#call-screen', 'data-activity', 'waiting');
+    assert.equal(await text(page, '#cap-ai'), '', '인사가 끝나면 인사 자막을 정리한다');
+    assert.equal(await text(page, '#hint'), '천천히, 하고 싶었던 말부터.');
+    assert.equal(await isHidden(page, '#call-privacy'), false);
+    assert.equal(await text(page, '#call-privacy'), '마이크 꺼짐 · 저장 안 함');
     assert.equal(await page.evaluate(() => window.voiceTest.starts), 0);
     assert.equal(await page.$eval('#btn-captions', (b) => b.getAttribute('aria-pressed')), 'false');
-    log('첫 화면에서 가상 전화임을 알 수 있고, 번호나 마이크 없이 바로 시작한다');
+    log('초록 통화 버튼도 번호나 마이크 없이 시작하고, 인사 뒤 안내와 개인정보 상태를 보여 준다');
 
     await page.tap('#btn-captions');
     await page.waitForSelector('#voice-privacy[open]');
@@ -222,10 +227,12 @@ try {
     await page.waitForSelector('#voice-privacy:not([open])');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-captions');
     assert.equal(await page.evaluate(() => window.voiceTest.starts), 0);
+    assert.equal(await text(page, '#mic-state'), '마이크 꺼짐', '자막 안내를 취소하면 마이크 상태도 유지한다');
     await page.tap('#btn-captions');
     await page.tap('#voice-choice [value="enable"]');
     await page.waitForFunction(() => window.voiceTest.starts === 1);
     assert.equal(await page.$eval('#btn-captions', (b) => b.getAttribute('aria-pressed')), 'true');
+    assert.equal(await text(page, '#call-privacy'), '자막용 마이크 사용 · 저장 안 함');
     await page.evaluate(() => window.voiceTest.current.onresult({
       resultIndex: 0,
       results: [[{ transcript: '음성 자막 확인' }]],
@@ -235,6 +242,7 @@ try {
     await waitAttr(page, '#call-screen', 'data-activity', 'waiting');
     assert.equal(await page.evaluate(() => window.voiceTest.aborts), 1);
     assert.equal(await text(page, '#cap-me'), '');
+    assert.equal(await text(page, '#mic-state'), '마이크 꺼짐');
     log('음성 처리 안내를 승인해야 자막을 켜고, 끄면 인식과 작성 중인 자막이 즉시 멈춘다');
 
     await page.evaluate(() => { window.voiceTest.fail = true; });
@@ -243,6 +251,7 @@ try {
     await waitText(page, '#hint', /내 말 자막을 쓸 수 없어요/);
     assert.equal(await page.$eval('#btn-captions', (b) => b.getAttribute('aria-pressed')), 'false');
     assert.equal(await isHidden(page, '#type-form'), false);
+    assert.equal(await text(page, '#mic-state'), '마이크 꺼짐', '권한 거절 시 마이크 사용 표시도 꺼져야 한다');
     log('마이크 권한을 거절하면 자막을 끄고 글 입력을 바로 열어 준다');
     await page.evaluate(() => { window.voiceTest.fail = false; });
     await page.tap('#btn-captions');
@@ -251,7 +260,8 @@ try {
     await page.tap('#hangup');
     assert.equal(await page.evaluate(() => window.voiceTest.aborts), 2);
     await page.waitForSelector('#call-screen', { hidden: true, timeout: 5000 });
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'quick-call');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'call');
+    assert.equal(await isHidden(page, '#call-privacy'), true);
     assert.equal(await page.evaluate(() => localStorage.getItem('ai-dialer:last-number')), null);
 
     await tapKeys(page, '01012345678');
@@ -341,14 +351,15 @@ try {
     assert.equal(await text(page, '#number'), '');
     log('직접 끊으면 털어놓은 말을 화면에서도 지우고 키패드로 돌아온다');
 
-    await page.tap('#call');
-    assert.equal(await text(page, '#number'), '02-1234-5678');
-    assert.equal(await isHidden(page, '#call-screen'), true);
-    log('빈 키패드에서 통화 버튼을 누르면 마지막 번호를 불러온다(재다이얼)');
-
-    // 인사 도중에 끊어도 그 뒤로 아무 일도 일어나지 않아야 한다.
+    assert.equal(await page.evaluate(() => localStorage.getItem('ai-dialer:last-number')), null, '번호를 새로 저장하지 않는다');
+    await page.evaluate(() => localStorage.setItem('ai-dialer:last-number', '0212345678'));
     await page.tap('#call');
     await waitAttr(page, '#call-screen', 'data-state', 'connected');
+    assert.equal(await text(page, '#number'), '');
+    assert.equal(await text(page, '#call-sub'), '가상 전화');
+    log('과거 버전의 마지막 번호가 있어도 빈 통화 버튼은 번호 없이 바로 시작한다');
+
+    // 인사 도중에 끊어도 그 뒤로 아무 일도 일어나지 않아야 한다.
     await page.tap('#hangup');
     await waitText(page, '#call-status', /통화 종료/);
     await page.waitForSelector('#call-screen', { hidden: true, timeout: 5000 });
@@ -358,7 +369,6 @@ try {
     log('인사 도중 끊어도 끊은 뒤에는 말하거나 화면이 바뀌지 않는다');
 
     // 연결음이 울리는 중에 끊기
-    await page.tap('#call');
     await page.tap('#call');
     await waitAttr(page, '#call-screen', 'data-state', 'ringing');
     await page.tap('#hangup');

@@ -6,6 +6,7 @@ import { haptic, onBack, keepAwake, ensureMic, dialReal } from './platform.js';
 import { Speaker, Listener } from './speech.js';
 import { CallSession } from './call.js';
 import { detectRisk, CRISIS_NUMBER } from './safety.js';
+import { setupShop } from './shop.js';
 
 // 실제 전화 화면과 똑같이 보이도록 기기에 맞는 모양을 고른다(styles.css).
 // 안드로이드는 갤럭시 전화 앱, 그 밖(아이폰, PC)은 아이폰 전화 앱 모양이다.
@@ -28,6 +29,8 @@ const el = {
   callStatus: $('call-status'),
   callName: $('call-name'),
   callSub: $('call-sub'),
+  callPrivacy: $('call-privacy'),
+  micState: $('mic-state'),
   orb: $('orb'),
   hint: $('hint'),
   safetyCard: $('safety-card'),
@@ -58,26 +61,11 @@ const tones = new ToneEngine();
 const speaker = new Speaker();
 const listener = new Listener('ko-KR', { prepare: ensureMic });
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const shop = setupShop();
 
 let dial = '';
 let session = null;
-
-// ── 마지막으로 건 번호(없어도 동작) ─────────────────────────────
-const LAST_KEY = 'ai-dialer:last-number';
-function loadLast() {
-  try {
-    return localStorage.getItem(LAST_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-function saveLast(n) {
-  try {
-    localStorage.setItem(LAST_KEY, n);
-  } catch {
-    // 저장이 막힌 환경이면 재다이얼만 안 될 뿐이다.
-  }
-}
+let callTrigger = el.call;
 
 // ── 번호 표시 ─────────────────────────────────────────────
 function renderDial() {
@@ -253,26 +241,13 @@ function placeCall({ quick = false } = {}) {
   tones.ensure();
   haptic('heavy');
   const number = quick ? '' : dial;
-  if (!quick && !number) {
-    // 실제 폰처럼 빈 상태에서 통화 버튼을 누르면 마지막 번호를 불러온다.
-    const last = loadLast();
-    if (last) {
-      dial = last;
-      renderDial();
-    } else {
-      el.display.classList.remove('shake');
-      void el.display.offsetWidth;
-      el.display.classList.add('shake');
-    }
-    return;
-  }
   if (isEmergencyNumber(number)) {
     openEmergency(number);
     return;
   }
   speaker.unlock();
-  if (number) saveLast(number);
-  startCall(number);
+  // 번호가 비어 있어도 두 통화 버튼 모두 바로 시작한다.
+  startCall(number, quick ? el.quickCall : el.call);
 }
 
 let releaseDialogBack = () => {};
@@ -331,19 +306,24 @@ function announce(text) {
   el.announcer.textContent = text;
 }
 
-function startCall(number) {
+function startCall(number, trigger) {
+  if (!shop.startCall()) return;
   const persona = personaFor(number);
   const shown = formatDial(number);
   const s = new CallSession({ number, tones, speaker, listener });
   session = s;
+  callTrigger = trigger;
 
   el.callScreen.style.setProperty('--hue', String(persona.hue));
   el.callScreen.dataset.state = 'dialing';
+  el.callScreen.dataset.retained = 'false';
   el.callScreen.dataset.activity = '';
   // 저장된 연락처에 전화할 때처럼 이름을 크게, 번호를 그 아래에 보여 준다.
   el.callName.textContent = persona.name;
   el.callSub.textContent = shown || '가상 전화';
   el.callStatus.textContent = '발신 중…';
+  el.micState.textContent = '마이크 꺼짐';
+  el.callPrivacy.hidden = false;
   el.capAi.textContent = '';
   el.capMe.textContent = '';
   el.hint.textContent = '';
@@ -365,6 +345,7 @@ function startCall(number) {
   s.addEventListener('caption', live(onCaption));
   s.addEventListener('voice-captions', live(({ enabled }) => {
     setPressed(el.btnCaptions, enabled);
+    el.micState.textContent = enabled ? '자막용 마이크 사용' : '마이크 꺼짐';
     if (!enabled && el.capMe.classList.contains('is-interim')) {
       el.capMe.textContent = '';
       el.capMe.classList.remove('is-interim');
@@ -410,9 +391,13 @@ function onState(s, state) {
     timer = setInterval(tick, 500);
   }
   if (state === 'ended') {
+    const memory = shop.endCall();
+    el.callScreen.dataset.retained = String(memory.retained);
     keepAwake(false);
     clearInterval(timer);
     el.callStatus.textContent = s.endReason === 'error' ? '통화 연결이 끊겼습니다' : '통화 종료';
+    el.callPrivacy.hidden = true;
+    el.micState.textContent = '마이크 꺼짐';
     if (el.voiceDialog.open) el.voiceDialog.close();
     releaseAll();
     hideSafety();
@@ -422,7 +407,7 @@ function onState(s, state) {
     el.hangup.disabled = true;
     el.orb.disabled = true;
     setPressed(el.btnCaptions, false);
-    crumple(el.capMe.textContent);
+    if (!memory.retained) crumple(el.capMe.textContent);
     el.capAi.textContent = '';
     el.capMe.textContent = '';
     el.capMe.classList.remove('is-interim');
@@ -431,7 +416,7 @@ function onState(s, state) {
     micLevel = 0;
     clearTimeout(hintTimer);
     hintTimer = 0;
-    el.hint.textContent = '통화 내용이 지워졌어요';
+    el.hint.textContent = memory.message;
     // 종이가 휴지통에 들어가고(1.5초), 지웠다는 안내를 읽을 시간을 조금 둔다.
     setTimeout(() => finishCall(s), 2400);
   }
@@ -457,13 +442,13 @@ function finishCall(s) {
   el.wipeInk.textContent = '';
   el.callScreen.hidden = true;
   el.dialer.inert = false;
-  clearDial(); // 실제 폰처럼 통화가 끝나면 키패드는 비워지고, 통화 버튼으로 재다이얼할 수 있다.
-  (s.number ? el.call : el.quickCall).focus({ preventScroll: true });
+  clearDial();
+  callTrigger.focus({ preventScroll: true });
+  shop.finishCall();
 }
 
 function hintFor(activity) {
-  if (activity === 'listening') return '내 말 자막을 켰어요';
-  if (activity === 'waiting') return '마이크 없이도 털어놓을 수 있어요';
+  if (activity === 'listening' || activity === 'waiting') return '천천히, 하고 싶었던 말부터.';
   return '';
 }
 
@@ -484,6 +469,7 @@ function flashHint(text, ms = 3500) {
 
 let micLevel = 0;
 function onCaption({ who, text, interim, reset }) {
+  shop.caption({ who, text, interim, reset });
   if (who === 'ai') {
     el.capAi.textContent = reset ? '' : text;
   } else {
@@ -602,7 +588,7 @@ bindKeypad(el.incallKeys, incallHandlers);
 document.addEventListener('keydown', (e) => {
   if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target;
-  if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || el.emergency.open || el.voiceDialog.open) return;
+  if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || el.emergency.open || el.voiceDialog.open || shop.isDialogOpen()) return;
   const k = e.key;
   const inCall = !!session && session.state !== 'ended';
 
@@ -642,6 +628,9 @@ document.addEventListener('keyup', () => {
 // 첫 터치에서 오디오를 깨워 두면 첫 키음부터 바로 난다(iOS).
 document.addEventListener('pointerup', () => tones.ensure(), { once: true });
 
-window.addEventListener('pagehide', () => session?.hangup('local'));
+window.addEventListener('pagehide', () => {
+  session?.hangup('local');
+  shop.dispose();
+});
 
 renderDial();

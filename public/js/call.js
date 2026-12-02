@@ -1,5 +1,6 @@
 // 한 통의 전화. 발신 → 연결음 → 상대가 받아 인사 한 마디 → 사용자가 털어놓는 동안 조용히 듣기 → 사용자가 끊음.
-// 상대는 인사 뒤로 대답하지 않고 먼저 끊지도 않는다. 털어놓은 말은 자막에만 잠깐 보이고 어디에도 모아 두지 않는다.
+// 상대는 인사 뒤로 대답하지 않고 먼저 끊지도 않는다. 이 모듈은 말을 보관하지 않고 자막 이벤트만 보낸다.
+// 구매 후 선택한 통화의 기기 내 저장은 shop.js가 처리한다.
 // 통화마다 AbortController 하나를 두고, 모든 타이머·음성 대기가 그 신호를 따른다.
 // 그래서 어느 순간에 끊어도 끊은 뒤에는 아무것도 말하거나 화면을 바꾸지 않는다.
 import { personaFor } from './personas.js';
@@ -81,6 +82,7 @@ export class CallSession extends EventTarget {
       if (!this.#hasInput) await this.#sayGreeting(this.persona.greeting, signal);
       if (signal.aborted) return;
       this.#greetingFinished = true;
+      this.#emit('caption', { who: 'ai', text: '', reset: true });
       if (this.voiceCaptions) this.#listen();
       else this.#setActivity('waiting');
     } catch (err) {

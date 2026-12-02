@@ -268,7 +268,7 @@ try {
   {
     const page = await openPhone({ android: true });
     assert.equal(await page.evaluate(() => typeof window.speechSynthesis), 'undefined');
-    await page.tap('#quick-call');
+    await page.tap('#call');
     await waitAttr(page, '#call-screen', 'data-state', 'ringing');
     assert.deepEqual(await page.evaluate(() => window.greetingPlayback), []);
     await waitAttr(page, '#call-screen', 'data-state', 'connected');
@@ -281,6 +281,9 @@ try {
     assert.equal(await page.evaluate(() => window.greetingPlayback[0].hasVoice), true);
     log('음성 합성·인식 없이도 연결 후 인사 음성과 자막이 나오고, 글 입력이 보인다');
     await waitAttr(page, '#call-screen', 'data-activity', 'waiting', 12000);
+    assert.equal(await text(page, '#cap-ai'), '');
+    assert.equal(await text(page, '#hint'), '천천히, 하고 싶었던 말부터.');
+    assert.equal(await text(page, '#call-privacy'), '마이크 꺼짐 · 저장 안 함');
     await page.tap('#btn-captions');
     await waitText(page, '#hint', /내 말 자막을 쓸 수 없어요/);
     assert.equal(await page.$eval('#voice-privacy', (el) => el.open), false);

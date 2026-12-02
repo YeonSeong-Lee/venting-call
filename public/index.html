@@ -25,11 +25,29 @@
     <main class="screen dialer" id="dialer" aria-label="키패드">
       <div class="display is-empty" id="display">
         <div class="dial-intro" id="dial-intro">
-          <p>가상 전화에 털어놓고,<br>끊으면 지워져요</p>
-          <button class="quick-call" id="quick-call" type="button">바로 털어놓기</button>
+          <div class="intro-copy">
+            <p id="intro-promise">가상 전화에 털어놓고,<br>끊으면 지워져요</p>
+            <p class="intro-guide" id="intro-guide">인사 뒤에는 답하지 않는 가상 전화예요.</p>
+            <button class="quick-call" id="quick-call" type="button" aria-describedby="intro-guide">바로 털어놓기</button>
+          </div>
+          <aside class="mini-shop" aria-label="나만의 전화 기능">
+            <button class="mini-product" id="open-memory" type="button" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1Z"/></svg>
+              <span>전화 내용<br>기억하기<small id="memory-price">495원</small></span>
+            </button>
+            <button class="mini-product" id="open-keypad" type="button" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="5" height="5" rx="1.5"/><rect x="15" y="4" width="5" height="5" rx="1.5"/><rect x="4" y="15" width="5" height="5" rx="1.5"/><rect x="15" y="15" width="5" height="5" rx="1.5"/></svg>
+              <span>전화 키패드<br>바꾸기<small id="keypad-price">495원</small></span>
+            </button>
+          </aside>
         </div>
         <output class="number" id="number" aria-label="입력한 번호" aria-live="polite" aria-atomic="true" data-size="l"></output>
         <p class="caller-id" id="caller-id"></p>
+        <label class="remember-option" id="remember-option" hidden>
+          <input id="remember-call" type="checkbox">
+          <span>이번 통화의 글과 자막 저장<small>선택한 통화만 이 기기에 남아요</small></span>
+        </label>
+        <p class="shop-inline-status" id="shop-inline-status" role="status"></p>
       </div>
 
       <div class="keypad" id="keypad" role="group" aria-label="숫자 키">
@@ -49,7 +67,7 @@
 
       <div class="dial-actions">
         <span aria-hidden="true"></span>
-        <button class="call-btn" id="call" type="button" aria-label="전화 걸기">
+        <button class="call-btn" id="call" type="button" aria-label="전화 걸기" aria-describedby="intro-guide">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
         </button>
         <button class="backspace" id="backspace" type="button" aria-label="한 글자 지우기, 길게 누르면 모두 지우기">
@@ -67,6 +85,7 @@
         <p class="call-status" id="call-status">발신 중…</p>
         <h1 class="call-name" id="call-name"></h1>
         <p class="call-sub" id="call-sub"></p>
+        <p class="call-privacy" id="call-privacy" role="status" aria-atomic="true" hidden><span id="mic-state">마이크 꺼짐</span> · <span id="remember-indicator">저장 안 함</span></p>
       </header>
 
       <div class="stage" id="stage">
@@ -132,6 +151,38 @@
         <button class="hide-pad" id="hide-pad" type="button" hidden>숨기기</button>
       </div>
     </section>
+
+    <dialog class="sheet product-sheet" id="product-sheet" aria-labelledby="product-title" aria-describedby="product-description">
+      <h2 id="product-title"></h2>
+      <p class="product-price" id="product-price">495원 · 한 번 구매</p>
+      <p id="product-description"></p>
+      <div class="theme-options" id="theme-options" role="group" aria-label="키패드 모양 선택" hidden>
+        <button class="theme-choice" type="button" data-theme-choice="default" aria-pressed="true"><span class="theme-sample"><i>1</i><i>2</i><i>3</i></span>기본</button>
+        <button class="theme-choice" type="button" data-theme-choice="lilac" aria-pressed="false"><span class="theme-sample"><i>1</i><i>2</i><i>3</i></span>라일락</button>
+        <button class="theme-choice" type="button" data-theme-choice="mint" aria-pressed="false"><span class="theme-sample"><i>1</i><i>2</i><i>3</i></span>민트</button>
+        <button class="theme-choice" type="button" data-theme-choice="peach" aria-pressed="false"><span class="theme-sample"><i>1</i><i>2</i><i>3</i></span>복숭아</button>
+      </div>
+      <p class="product-status" id="product-status" role="status"></p>
+      <div class="sheet-actions">
+        <button class="sheet-btn sheet-btn--primary" id="buy-product" type="button" disabled>판매 준비 중</button>
+        <button class="sheet-btn" id="show-memories" type="button">기억한 통화 보기</button>
+        <button class="sheet-btn" id="restore-purchases" type="button">구매 복원</button>
+        <button class="sheet-btn" id="close-product" type="button" autofocus>닫기</button>
+      </div>
+    </dialog>
+
+    <dialog class="sheet memories-sheet" id="memories-sheet" aria-labelledby="memories-title">
+      <h2 id="memories-title">기억한 통화</h2>
+      <p>이 기기에만 보관돼요. 앱이나 브라우저 데이터를 지우면 함께 사라져요.</p>
+      <section class="pending-memory" id="pending-memory" hidden>
+        <p>기기에 저장하지 못했어요. 다시 시도하거나 아래 글을 복사해 두세요. 닫으면 이 글은 사라져요.</p>
+        <textarea id="pending-memory-text" readonly aria-label="아직 저장하지 못한 통화 내용"></textarea>
+        <button class="sheet-btn sheet-btn--primary" id="retry-memory" type="button">다시 저장하기</button>
+      </section>
+      <p id="memories-status" role="status"></p>
+      <div id="memories-list"></div>
+      <button class="sheet-btn" id="close-memories" type="button" autofocus>닫기</button>
+    </dialog>
 
     <dialog class="sheet" id="voice-privacy" aria-labelledby="voice-title" aria-describedby="voice-description">
       <h2 id="voice-title">내 말 자막 켜기</h2>

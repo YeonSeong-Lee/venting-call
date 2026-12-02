@@ -2,6 +2,9 @@
 // 토스 미니앱 번들을 만들 때는 vite.config.js가 이 모듈을 toss/platform.js로 바꿔 끼운다.
 // 두 파일은 같은 이름의 export를 가져야 한다.
 import { haptic as vibrate } from './haptics.js';
+import { createPurchases } from './purchases.js';
+
+export const makePurchases = (data) => createPurchases({ data });
 
 /** 'web' | 'toss' */
 export const PLATFORM = 'web';

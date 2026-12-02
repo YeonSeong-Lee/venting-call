@@ -1,3 +1,7 @@
 {
-  "appName": "venting"
+  "appName": "venting",
+  "products": {
+    "memory": "ait.0000108327.592533c9.b164f1c574.6210347012",
+    "keypad": "ait.0000108327.232cee85.92d8f205c7.6210456031"
+  }
 }
