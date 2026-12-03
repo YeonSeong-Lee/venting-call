@@ -3,7 +3,7 @@
 //
 // 앱인토스 브릿지 호출은 응답 시한이 없다(timeout 0). 토스 앱 밖(일반 브라우저·로컬 테스트)에서는
 // 응답이 영영 오지 않을 수 있으므로, 토스 앱 안인지 먼저 확인하고 기다릴 때는 항상 시한을 둔다.
-import { Device, Screen, IAP, graniteEvent, getPermission, requestPermission, openPermissionDialog } from '@apps-in-toss/web-framework';
+import { Device, Screen, SafeAreaInsets, IAP, graniteEvent, getPermission, requestPermission, openPermissionDialog } from '@apps-in-toss/web-framework';
 import { haptic as vibrate } from '../public/js/haptics.js';
 import { createPurchases } from '../public/js/purchases.js';
 import config from '../toss.config.json';
@@ -23,6 +23,28 @@ const quiet = (fn) => {
     // 브릿지가 없거나 지원하지 않는 버전이면 조용히 넘어간다.
   }
 };
+
+/** WebView의 CSS env 값 대신 호스트가 알려 준 여백을 사용한다. 내비게이션 바 높이는 더하지 않는다. */
+export function setupSafeArea() {
+  if (!inToss) return;
+  const apply = (insets) => {
+    for (const edge of ['top', 'right', 'bottom', 'left']) {
+      const value = insets?.[edge];
+      if (Number.isFinite(value) && value >= 0) {
+        document.documentElement.style.setProperty(`--safe-${edge}`, `${value}px`);
+      }
+    }
+  };
+  let unsubscribe;
+  const start = () => {
+    quiet(() => apply(SafeAreaInsets.get()));
+    quiet(() => { unsubscribe = SafeAreaInsets.subscribe({ onEvent: apply }); });
+  };
+  // bfcache로 돌아올 때도 최신 여백을 다시 읽고 구독한다.
+  addEventListener('pagehide', () => { quiet(() => unsubscribe?.()); unsubscribe = null; });
+  addEventListener('pageshow', (event) => { if (event.persisted) start(); });
+  start();
+}
 
 /** 정해진 시간 안에 끝나지 않으면 fallback을 돌려준다. */
 function within(promise, ms, fallback) {

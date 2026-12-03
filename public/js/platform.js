@@ -9,6 +9,9 @@ export const makePurchases = (data) => createPurchases({ data });
 /** 'web' | 'toss' */
 export const PLATFORM = 'web';
 
+/** 웹은 CSS env(safe-area-inset-*)를 사용한다. */
+export function setupSafeArea() {}
+
 /** 손끝 진동: 'tap' | 'heavy' | 'double' */
 export const haptic = vibrate;
 

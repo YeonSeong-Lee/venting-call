@@ -9,6 +9,7 @@
     "test": "node --test test/*.test.js",
     "e2e": "node test/e2e.js",
     "e2e:shop": "node test/e2e-shop.js",
+    "e2e:layout": "node test/e2e-layout.js",
     "build:toss": "vite build && ait build",
     "deploy:toss": "ait deploy",
     "e2e:toss": "node test/e2e-toss.js"

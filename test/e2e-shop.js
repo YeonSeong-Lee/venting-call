@@ -130,21 +130,27 @@ try {
   await shot(page, 'memory-purchased');
   await page.click('#close-product');
   assert.equal(await page.$eval('#remember-call', (el) => el.checked), false, '구매만으로 저장을 켜지 않음');
+  const layoutCdp = await page.createCDPSession();
   for (const os of ['ios', 'android']) {
     await page.evaluate((os) => {
       document.documentElement.dataset.os = os;
       document.documentElement.dataset.platform = 'toss';
     }, os);
-    for (const [width, height] of [[320, 568], [375, 590], [390, 643], [390, 750], [390, 844]]) {
-      await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-      const layout = await page.evaluate(() => {
-        const display = document.querySelector('#display');
-        const r = document.querySelector('#remember-call').getBoundingClientRect();
-        return { scroll: display.scrollHeight, height: display.clientHeight, checkboxVisible: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.id === 'remember-call' };
-      });
-      assert.ok(layout.scroll <= layout.height + 1 && layout.checkboxVisible, `${os} 구매 후 ${width}×${height}: ${JSON.stringify(layout)}`);
+    for (const insets of [{ top: 0, bottom: 0 }, { top: 24, bottom: 34 }]) {
+      await layoutCdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+      for (const [width, height] of [[320, 568], [375, 590], [390, 643], [390, 750], [390, 844]]) {
+        await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+        const layout = await page.evaluate(() => {
+          const display = document.querySelector('#display');
+          const r = document.querySelector('#remember-call').getBoundingClientRect();
+          return { scroll: display.scrollHeight, height: display.clientHeight, checkboxVisible: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.id === 'remember-call' };
+        });
+        assert.ok(layout.scroll <= layout.height + 1 && layout.checkboxVisible, `${os} 구매 후 ${width}×${height}, safe bottom ${insets.bottom}: ${JSON.stringify(layout)}`);
+      }
     }
   }
+  await layoutCdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0 } });
+  await layoutCdp.detach();
   await page.evaluate(() => { document.documentElement.dataset.os = 'ios'; delete document.documentElement.dataset.platform; });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 

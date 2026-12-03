@@ -2,7 +2,7 @@
 import { formatDial, digitsOnly, MAX_DIAL_LENGTH } from './format.js';
 import { personaFor, isEmergencyNumber } from './personas.js';
 import { ToneEngine } from './tones.js';
-import { haptic, onBack, keepAwake, ensureMic, dialReal } from './platform.js';
+import { haptic, onBack, keepAwake, ensureMic, dialReal, setupSafeArea } from './platform.js';
 import { Speaker, Listener } from './speech.js';
 import { CallSession } from './call.js';
 import { detectRisk, CRISIS_NUMBER } from './safety.js';
@@ -11,6 +11,7 @@ import { setupShop } from './shop.js';
 // 실제 전화 화면과 똑같이 보이도록 기기에 맞는 모양을 고른다(styles.css).
 // 안드로이드는 갤럭시 전화 앱, 그 밖(아이폰, PC)은 아이폰 전화 앱 모양이다.
 const isAndroid = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent);
+setupSafeArea();
 document.documentElement.dataset.os = isAndroid ? 'android' : 'ios';
 
 const $ = (id) => document.getElementById(id);
